@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSL Internal System | نظام إدارة معمل ديجيتال سمايل الذكي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0A0A0A;
+            --bg-card: #141414;
+            --bg-card-hover: #1C1C1C;
+            --gold: #F5A623;
+            --gold-hover: #FFB940;
+            --text-light: #F8FAFC;
+            --text-muted: #A1A1AA;
+            --border: #27272A;
+            --green: #10B981;
+            --blue: #3B82F6;
+            --red: #EF4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); line-height: 1.6; padding-bottom: 60px; }
+
+        /* الهيدر */
+        header {
+            background: rgba(10, 10, 10, 0.95);
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 1000;
+            padding: 12px 4%;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-text { font-size: 1.2rem; font-weight: 900; color: var(--gold); }
+        .brand-text small { display: block; font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+        
+        .user-switcher { display: flex; align-items: center; gap: 8px; background: var(--bg-card); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); }
+        .user-switcher label { font-size: 0.85rem; color: var(--text-muted); }
+        .user-switcher select { background: var(--bg-dark); color: var(--gold); border: 1px solid var(--gold); padding: 4px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+
+        /* التبويبات الرئيسية */
+        .nav-tabs {
+            display: flex; gap: 8px; padding: 15px 4%; background: #0E0E0E; border-bottom: 1px solid var(--border);
+            overflow-x: auto; white-space: nowrap;
+        }
+        .nav-tab {
+            background: var(--bg-card); border: 1px solid var(--border); color: var(--text-light);
+            padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.95rem; transition: 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .nav-tab.active, .nav-tab:hover { background: var(--gold); color: #000; border-color: var(--gold); }
+        .badge-count {
+            background: var(--red); color: #fff; font-size: 0.75rem; padding: 1px 7px; border-radius: 20px; font-weight: 800;
+        }
+        .nav-tab.active .badge-count { background: #000; color: var(--gold); }
+
+        .container { max-width: 1380px; margin: 25px auto; padding: 0 4%; }
+        .section-panel { display: none; }
+        .section-panel.active { display: block; }
+
+        /* كروت الإحصائيات */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card {
+            background: var(--bg-card); border: 1px solid var(--border); border-right: 4px solid var(--gold);
+            padding: 18px; border-radius: 12px;
+        }
+        .stat-card h4 { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 5px; }
+        .stat-card .val { font-size: 1.7rem; font-weight: 900; color: var(--gold); }
+
+        /* النماذج */
+        .card-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 25px; margin-bottom: 25px; }
+        .card-box h2 { font-size: 1.3rem; color: var(--gold); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 0.85rem; font-weight: 700; color: var(--text-light); }
+        .form-group input, .form-group select, .form-group textarea {
+            background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-light);
+            padding: 10px 12px; border-radius: 8px; font-size: 0.95rem;
+        }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--gold); }
+
+        /* أزرار القوالب السريعة (Smart Presets) */
+        .presets-bar {
+            display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+            background: rgba(245, 166, 35, 0.06); padding: 12px; border-radius: 10px; border: 1px dashed rgba(245, 166, 35, 0.4);
+        }
+        .preset-btn {
+            background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-light);
+            padding: 7px 14px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; font-weight: 700; transition: 0.2s;
+        }
+        .preset-btn:hover, .preset-btn.active {
+            background: var(--gold); color: #000; border-color: var(--gold);
+        }
+
+        /* اختيار المراحل (Checkboxes) */
+        .stage-pick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .stage-pick-card {
+            background: var(--bg-dark); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+            display: flex; flex-direction: column; gap: 8px; transition: 0.2s;
+        }
+        .stage-pick-card.enabled { border-color: var(--gold); background: rgba(245, 166, 35, 0.05); }
+        .stage-pick-card.disabled { opacity: 0.45; }
+        .stage-pick-header { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; font-size: 0.9rem; }
+        .stage-pick-header input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--gold); cursor: pointer; }
+
+        .btn {
+            background: var(--gold); color: #000; border: none; padding: 11px 22px;
+            border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 0.95rem; transition: 0.2s;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn:hover { background: var(--gold-hover); }
+        .btn-green { background: var(--green); color: #000; }
+        .btn-red { background: var(--red); color: #fff; }
+        .btn-outline { background: transparent; border: 1px solid var(--gold); color: var(--gold); }
+        .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+
+        /* تنبيه الإجازة */
+        .leave-alert {
+            background: rgba(239, 68, 68, 0.12); border: 1px solid var(--red); color: #FCA5A5;
+            padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; font-size: 0.95rem;
+            display: none;
+        }
+
+        /* كروت الحالات النشطة */
+        .cases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+        .case-card {
+            background: var(--bg-card); border: 1px solid var(--border); border-top: 4px solid var(--gold);
+            border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+        }
+        .case-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .case-title { font-size: 1.1rem; font-weight: 800; color: var(--text-light); }
+        .case-id { font-size: 0.78rem; color: var(--gold); background: rgba(245, 166, 35, 0.12); padding: 2px 8px; border-radius: 6px; font-weight: 700; }
+        .case-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.85rem; color: var(--text-muted); }
+        .case-meta strong { color: var(--text-light); }
+
+        .current-stage-box {
+            background: rgba(245, 166, 35, 0.08); border: 1px dashed var(--gold);
+            padding: 12px; border-radius: 8px; font-size: 0.9rem;
+        }
+        .current-stage-box .stage-name { color: var(--gold); font-weight: 800; font-size: 1rem; }
+        .assigned-pill {
+            display: inline-block; background: var(--blue); color: #fff; padding: 2px 10px;
+            border-radius: 20px; font-size: 0.8rem; font-weight: 700; margin-top: 4px;
+        }
+
+        .progress-bar { display: flex; gap: 3px; margin-top: 8px; }
+        .prog-step { flex: 1; height: 6px; background: var(--border); border-radius: 4px; }
+        .prog-step.done { background: var(--green); }
+        .prog-step.active { background: var(--gold); }
+
+        .stages-preview {
+            display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.75rem; color: var(--text-muted);
+        }
+        .stages-preview span {
+            background: var(--bg-dark); border: 1px solid var(--border); padding: 2px 7px; border-radius: 5px;
+        }
+        .stages-preview span.done { border-color: var(--green); color: var(--green); }
+        .stages-preview span.active { border-color: var(--gold); color: var(--gold); font-weight: 700; }
+
+        /* الجداول */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 820px; }
+        th, td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+        th { background: #1A1A1A; color: var(--gold); font-weight: 800; }
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .my-task-banner {
+            background: linear-gradient(90deg, rgba(245,166,35,0.15), transparent);
+            border-right: 4px solid var(--gold); padding: 15px 20px; border-radius: 10px; margin-bottom: 20px;
+        }
+
+        /* شاشة الدخول */
+        #loginOverlay {
+            position: fixed; inset: 0; background: #070707; z-index: 5000;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .login-card {
+            width: 100%; max-width: 420px; background: var(--bg-card); border: 1px solid var(--border);
+            border-top: 4px solid var(--gold); border-radius: 16px; padding: 28px; box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+        }
+        .login-card h1 { font-size: 1.4rem; color: var(--gold); margin-bottom: 6px; }
+        .login-card p { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 20px; }
+        .role-pill {
+            display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 20px;
+            font-size: 0.78rem; font-weight: 800; background: rgba(245,166,35,0.16); color: var(--gold);
+        }
+        .role-pill.staff { background: rgba(59,130,246,0.18); color: #93C5FD; }
+        .admin-only-note {
+            background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.4); color: #FCA5A5;
+            padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 15px; display: none;
+        }
+
+
+        /* مرفقات الحالة */
+        .files-box {
+            background: #0F0F0F; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .files-box-title { font-size: 0.78rem; color: var(--gold); font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+        .file-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.78rem;
+        }
+        .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; color: var(--text-light); }
+        .file-tag { font-size: 0.7rem; background: rgba(59,130,246,0.18); color: #93C5FD; padding: 1px 6px; border-radius: 4px; }
+        .file-actions { display: flex; gap: 4px; align-items: center; }
+        .file-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--text-light);
+            border-radius: 4px; padding: 2px 6px; font-size: 0.72rem; cursor: pointer;
+        }
+        .file-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .file-btn.del:hover { border-color: var(--red); color: var(--red); }
+
+
+        .site-footer {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 900;
+            background: rgba(10, 10, 10, 0.95); border-top: 1px solid var(--border);
+            padding: 8px 4%; text-align: center; font-size: 0.82rem; color: var(--text-muted);
+            direction: ltr;
+        }
+        .site-footer span { color: var(--gold); font-weight: 800; }
+
+
+        .billing-toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:18px; }
+        .billing-summary { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:18px; }
+        .payment-pill { padding:2px 9px; border-radius:20px; font-size:0.76rem; font-weight:800; display:inline-block; }
+        .payment-pill.paid { background:rgba(16,185,129,0.18); color:#6EE7B7; }
+        .payment-pill.partial { background:rgba(245,166,35,0.18); color:var(--gold); }
+        .payment-pill.unpaid { background:rgba(239,68,68,0.18); color:#FCA5A5; }
+        @media print {
+            header, .nav-tabs, .site-footer, #loginOverlay, #toast, .no-print { display:none !important; }
+            body { background:#fff !important; color:#000 !important; padding:0 !important; }
+            .card-box, .stat-card { background:#fff !important; color:#000 !important; border:1px solid #ccc !important; box-shadow:none !important; }
+            th { background:#f3f4f6 !important; color:#000 !important; }
+            td, th { border-color:#d1d5db !important; }
+        }
+
+        .toast {
+            position: fixed; bottom: 25px; left: 25px; background: var(--green); color: #000;
+            padding: 12px 24px; border-radius: 10px; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: none; z-index: 2000;
+        }
+    </style>
+</head>
+<body>
+
+
+    <div id="loginOverlay">
+        <form class="login-card" onsubmit="handleLogin(event)">
+            <h1>🔐 تسجيل دخول معمل DSL</h1>
+            <p>ادخل بإيميلك وكلمة السر الخاصة بيك (صلاحيات الإدارة كاملة للمدير محمود).</p>
+            <div class="form-group" style="margin-bottom:14px;">
+                <label>البريد الإلكتروني</label>
+                <input type="email" id="loginEmail" required placeholder="mahmoud@dsl.local">
+            </div>
+            <div class="form-group" style="margin-bottom:18px;">
+                <label>كلمة السر</label>
+                <input type="password" id="loginPass" required placeholder="••••••••">
+            </div>
+            <div id="loginError" style="color:#FCA5A5; font-size:0.85rem; margin-bottom:12px; display:none;"></div>
+            <button type="submit" class="btn" style="width:100%;">دخول إلى النظام</button>
+
+            <div style="margin-top:12px; font-size:0.78rem; color:var(--text-muted); text-align:center;">
+                حساب المدير: <strong style="color:var(--gold);">mahmoud@dsl.local</strong> / <strong style="color:var(--gold);">1234</strong>
+                <button type="button" onclick="fillAdminDemo()" style="background:none; border:none; color:var(--gold); text-decoration:underline; cursor:pointer; font-weight:700; margin-right:6px;">ملء تلقائي</button>
+            </div>
+        </form>
+    </div>
+
+    <header>
+        <div class="brand">
+            <div class="brand-text">DSL | لوحة إدارة المعمل <small>DIGITAL SMILE WORKFLOW & FILES</small></div>
+        </div>
+        <div class="user-switcher">
+            <span id="sessionUserLabel" style="font-weight:800; color:var(--gold);">غير مسجل</span>
+            <span id="sessionRoleBadge" class="role-pill">زائر</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="logout()">خروج</button>
+        </div>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="openPanel('myQueue', this)">🔔 مهامي الآن (<span id="myUserLabel">محمود</span>) <span class="badge-count" id="myTasksBadge">0</span></button>
+        <button class="nav-tab" onclick="openPanel('newCase', this)">➕ استلام حالة جديدة</button>
+        <button class="nav-tab" onclick="openPanel('activeCases', this)">⚙️ الحالات الشغالة حالياً <span class="badge-count" id="activeBadge" style="background:var(--gold);color:#000;">0</span></button>
+        <button class="nav-tab" onclick="openPanel('archive', this)">✅ أرشيف الحالات المنتهية <span class="badge-count" id="archiveBadge" style="background:var(--green);color:#000;">0</span></button>
+        <button class="nav-tab" onclick="openPanel('reports', this)">📊 التقارير والأداء</button>
+        <button class="nav-tab" onclick="openPanel('manualSheet', this)">📋 جدول يدوي</button>
+        <button class="nav-tab" onclick="openPanel('leaves', this)">🌴 الإجازات وتغطية الأدوار</button>
+        <button class="nav-tab" onclick="openPanel('backup', this)">💾 حفظ / نسخة احتياطية</button>
+    </div>
+
+    <div class="container">
+        <div id="todayLeaveAlert" class="leave-alert"></div>
+        <div id="adminReadonlyNote" class="admin-only-note">🔒 أنت داخل بحساب فني: يمكنك إنهاء مهامك الحالية فقط. الحذف، الإجازات، والنسخ الاحتياطي متاحة للمدير <strong>محمود</strong>.</div>
+
+        <!-- 1. مهامي الآن -->
+        <div id="myQueue" class="section-panel active">
+            <div class="my-task-banner">
+                <h2 style="color:var(--gold); font-size:1.3rem;">👋 أهلاً يا <span id="bannerUserName">محمود</span></h2>
+                <p style="color:var(--text-muted); font-size:0.95rem;">هنا بتظهرلك كل الحالات اللي دورها وصل عندك دلوقتي ومستنية شغلك (سواء مرحلة واحدة أو حالة كاملة).</p>
+            </div>
+            <div id="myTasksGrid" class="cases-grid"></div>
+        </div>
+
+        <!-- 2. استلام حالة جديدة (بالمسار المخصص والقوالب الذكية) -->
+        <div id="newCase" class="section-panel">
+            <div class="card-box">
+                <h2>➕ تسجيل حالة جديدة وتخصيص مراحلها</h2>
+                <form id="caseForm" onsubmit="addNewCase(event)">
+                    <div class="form-grid" style="margin-bottom:18px;">
+                        <div class="form-group">
+                            <label>اسم الدكتور / العيادة *</label>
+                            <input type="text" id="cDoc" required placeholder="مثال: د. أحمد محمد">
+                        </div>
+                        <div class="form-group">
+                            <label>اسم المريض (اختياري)</label>
+                            <input type="text" id="cPatient" placeholder="مثال: أ. كريم">
+                        </div>
+                        <div class="form-group">
+                            <label>نوع التركيبة / الشغل *</label>
+                            <input type="text" id="cType" required placeholder="مثال: تصميم Exocad فقط / صب كاست / زيركون">
+                        </div>
+                        <div class="form-group">
+                            <label>عدد الوحدات (Units) *</label>
+                            <input type="number" id="cUnits" min="1" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>درجة اللون (Shade)</label>
+                            <input type="text" id="cShade" placeholder="مثال: A2 / BL2">
+                        </div>
+                        <div class="form-group">
+                            <label>السعر الأساسي (ج.م) *</label>
+                            <input type="number" id="cPrice" min="0" required placeholder="مثال: 1200" oninput="updateNetPricePreview()">
+                        </div>
+                        <div class="form-group">
+                            <label>الخصم (اختياري)</label>
+                            <div style="display:flex; gap:6px;">
+                                <input type="number" id="cDiscount" min="0" value="0" step="any" placeholder="0" oninput="updateNetPricePreview()" style="flex:1;">
+                                <select id="cDiscountType" onchange="updateNetPricePreview()" style="width:92px;">
+                                    <option value="amount">ج.م</option>
+                                    <option value="percent">%</option>
+                                </select>
+                            </div>
+                            <small id="netPricePreview" style="color:var(--green); font-weight:700;">الصافي: 0 ج.م</small>
+                        </div>
+                    </div>
+
+                    <h3 style="color:var(--gold); font-size:1.05rem; margin: 18px 0 10px; border-top:1px solid var(--border); padding-top:15px;">⚡ قوالب سريعة (اضغط لتحديد المطلوب من الحالة فوراً)</h3>
+                    <div class="presets-bar">
+                        <button type="button" class="preset-btn active" onclick="applyPreset('full', this)">🔥 حالة كاملة (8 مراحل)</button>
+                        <button type="button" class="preset-btn" onclick="applyPreset('design_only', this)">💻 تصميم Exocad فقط</button>
+                        <button type="button" class="preset-btn" onclick="applyPreset('pour_only', this)">🧱 صب كاست فقط</button>
+                        <button type="button" class="preset-btn" onclick="applyPreset('milling_only', this)">⚙️ تفريز Milling فقط</button>
+                        <button type="button" class="preset-btn" onclick="applyPreset('furnace_only', this)">🔥 فرن Sintering فقط</button>
+                        <button type="button" class="preset-btn" onclick="applyPreset('finish_only', this)">✨ جليز وفينش فقط</button>
+                    </div>
+
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">أو اختار بنفسك المراحل اللي الحالة دي محتاجاها بس (شيل علامة الصح من أي مرحلة مش مطلوبة):</p>
+                    <div class="stage-pick-grid" id="stagePickerGrid"></div>
+
+                    <div class="form-group" style="margin-bottom:14px;">
+                        <label>ملف مرفق أثناء التسجيل (اختياري)</label>
+                        <input type="file" id="cInitialFile" accept=".stl,.obj,.ply,.dentalproject,.constructioninfo,.pdf,.png,.jpg,.jpeg,.zip,.rar">
+                    </div>
+                    <div class="form-group" style="margin-bottom:18px;">
+                        <label>ملاحظات فنية</label>
+                        <textarea id="cNotes" rows="2" placeholder="أي تفاصيل أو تعليمات من الدكتور..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn">💾 حفظ الحالة وبدء التتبع</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. الحالات الشغالة -->
+        <div id="activeCases" class="section-panel">
+            <div class="stats-grid">
+                <div class="stat-card"><h4>إجمالي الحالات الشغالة</h4><div class="val" id="statActive">0</div></div>
+                <div class="stat-card"><h4>مهام محمود الحالية</h4><div class="val" id="statMahmoud">0</div></div>
+                <div class="stat-card"><h4>مهام مازن الحالية</h4><div class="val" id="statMazen">0</div></div>
+                <div class="stat-card"><h4>مهام جودي الحالية</h4><div class="val" id="statJudy">0</div></div>
+            </div>
+            <div id="activeCasesGrid" class="cases-grid"></div>
+        </div>
+
+        <!-- 4. أرشيف الحالات المنتهية -->
+        <div id="archive" class="section-panel">
+            <div class="stats-grid">
+                <div class="stat-card"><h4>إجمالي الحالات المنتهية</h4><div class="val" id="statDoneCount">0</div></div>
+                <div class="stat-card"><h4>إجمالي الإيرادات المسجلة</h4><div class="val" id="statTotalRevenue">0 ج.م</div></div>
+            </div>
+            <div class="card-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+                    <h2 style="margin:0;">📜 سجل الحالات المنتهية</h2>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                        <input type="text" id="archiveSearch" onkeyup="renderArchive()" placeholder="🔍 ابحث باسم الدكتور أو المريض أو النوع..." style="background:var(--bg-dark); border:1px solid var(--border); color:#fff; padding:8px 14px; border-radius:8px; min-width:240px;">
+                        <span id="adminArchiveActions" style="display:none; gap:8px;">
+                            <button class="btn btn-outline btn-sm" onclick="deleteSelectedArchive()">🗑️ مسح المحدد</button>
+                            <button class="btn btn-red btn-sm" onclick="clearAllArchive()">🗑️ مسح كل الأرشيف</button>
+                        </span>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" id="selectAllArchive" onchange="toggleSelectAllArchive(this)" title="تحديد الكل"></th>
+                                <th>رقم الحالة</th>
+                                <th>الدكتور / المريض</th>
+                                <th>النوع / العدد</th>
+                                <th>السعر / الخصم / الصافي</th>
+                                <th>المراحل اللي اتعملت ومنفذيها</th>
+                                <th>تاريخ الانتهاء</th>
+                                <th>حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archiveBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- 5. التقارير والأداء -->
+        <div id="reports" class="section-panel">
+            <div class="stats-grid">
+                <div class="stat-card"><h4>إجمالي الخصومات الممنوحة</h4><div class="val" id="repTotalDiscount">0 ج.م</div></div>
+                <div class="stat-card"><h4>صافي الإيرادات (بعد الخصم)</h4><div class="val" id="repNetRevenue">0 ج.م</div></div>
+                <div class="stat-card"><h4>متوسط قيمة الحالة</h4><div class="val" id="repAvgCase">0 ج.م</div></div>
+                <div class="stat-card"><h4>إجمالي الوحدات المنجزة</h4><div class="val" id="repTotalUnits">0</div></div>
+            </div>
+            <div class="card-box">
+                <h2>📈 إنتاجية الفريق (المراحل المنجزة والحالات النشطة)</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>العضو</th>
+                                <th>الدور</th>
+                                <th>مهام نشطة عليه الآن</th>
+                                <th>مراحل منفذة (أرشيف)</th>
+                                <th>نسبة الإنجاز</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportsStaffBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- جدول يدوي لتقفيل حسابات الدكاترة -->
+        <div id="manualSheet" class="section-panel">
+            <div class="card-box">
+                <div class="billing-toolbar">
+                    <h2 style="margin:0;">🧾 جداول التقفيل اليدوية</h2>
+                    <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <select id="manualSheetSelect" onchange="switchManualSheet(this.value)" style="background:var(--bg-dark); border:1px solid var(--gold); color:var(--gold); padding:8px 12px; border-radius:8px; font-weight:700; min-width:190px;"></select>
+                        <input type="text" id="newSheetTitle" placeholder="عنوان تقفيل جديد (مثال: تقفيل شهر 1)" style="background:var(--bg-dark); border:1px solid var(--border); color:#fff; padding:8px 12px; border-radius:8px; min-width:200px;">
+                        <button type="button" class="btn btn-green btn-sm" onclick="createManualSheet()">➕ إضافة تقفيل</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="renameActiveManualSheet()">✏️ تعديل العنوان</button>
+                        <button type="button" class="btn btn-red btn-sm" onclick="deleteActiveManualSheet()">🗑️ حذف التقفيل</button>
+                    </div>
+                </div>
+                <div class="billing-toolbar" style="margin-top:-6px; padding-top:10px; border-top:1px solid var(--border);">
+                    <div id="activeSheetHeading" style="font-weight:800; color:var(--text-light); font-size:1rem;"></div>
+                    <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <button type="button" class="btn btn-green btn-sm" onclick="addManualRow()">➕ إضافة صف</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="addManualColumn()">➕ إضافة عمود</button>
+                        <button type="button" class="btn btn-red btn-sm" onclick="deleteCheckedManualRows()">🗑️ حذف المحدد</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="exportManualCSV()">⬇️ CSV</button>
+                        <button type="button" class="btn btn-sm" onclick="window.print()">🖨️ طباعة</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table id="manualTable">
+                        <thead>
+                            <tr id="manualHeadRow">
+                                <th style="width:44px;"><input type="checkbox" id="manualSelectAll" onchange="toggleAllManualChecks(this)"></th>
+                                <th>البيان / الحالة</th>
+                                <th>الوحدات</th>
+                                <th>السعر</th>
+                                <th>الخصم</th>
+                                <th>الصافي</th>
+                                <th>ملاحظات</th>
+                                <th class="no-print" style="width:60px;">حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manualTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. الإجازات -->
+        <div id="leaves" class="section-panel">
+            <div class="card-box">
+                <h2>🌴 تسجيل إجازة ومين يغطي الدور</h2>
+                <form onsubmit="addLeave(event)">
+                    <div class="form-grid" style="margin-bottom:15px;">
+                        <div class="form-group"><label>الشخص اللي في إجازة</label><select id="lPerson" class="staff-select"></select></div>
+                        <div class="form-group"><label>تاريخ الإجازة</label><input type="date" id="lDate" required></div>
+                        <div class="form-group"><label>مين هيقوم بدوره؟ (البديل)</label><select id="lCover" class="staff-select"></select></div>
+                        <div class="form-group"><label>السبب / ملاحظة</label><input type="text" id="lNote" placeholder="مثال: إجازة أسبوعية / ظرف"></div>
+                    </div>
+                    <button type="submit" class="btn">➕ تسجيل الإجازة</button>
+                </form>
+            </div>
+
+            <div class="card-box">
+                <h2>📅 جدول الإجازات المسجلة</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>الشخص المجاز</th>
+                                <th>البديل (المغطي للدور)</th>
+                                <th>ملاحظة</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leavesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. النسخ الاحتياطي -->
+        <div id="backup" class="section-panel">
+            <div class="card-box">
+                <h2>💾 حفظ البيانات للأبد (Backup & Restore)</h2>
+                <p style="color:var(--text-muted); margin-bottom:20px;">
+                    كل البيانات بتتحفظ تلقائياً على متصفحك. تقدر تحمل نسخة احتياطية كملف JSON في أي وقت أو تستعيدها بضغطة زر.
+                </p>
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <button class="btn" onclick="exportBackup()">⬇️ تحميل نسخة احتياطية (JSON)</button>
+                    <label class="btn btn-outline" style="cursor:pointer;">
+                        ⬆️ استعادة بيانات من ملف سابق
+                        <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <footer class="site-footer">
+        powered by <span>eng mazen</span>
+    </footer>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const STAFF = ["محمود", "مازن", "جودي"];
+        const ALL_STAGES = [
+            { key: "receive", label: "استلام الحالة", defaultUser: "محمود" },
+            { key: "pour", label: "صب الكاست / تحضير", defaultUser: "مازن" },
+            { key: "design", label: "تصميم Exocad", defaultUser: "محمود" },
+            { key: "milling", label: "تفريز / Milling", defaultUser: "مازن" },
+            { key: "furnace", label: "الفرن / Sintering", defaultUser: "جودي" },
+            { key: "staining", label: "تلوين وجليز / Staining", defaultUser: "جودي" },
+            { key: "finish", label: "فينش وتلميع / Finish", defaultUser: "جودي" },
+            { key: "deliver", label: "مراجعة وتسليم للمندوب", defaultUser: "مازن" }
+        ];
+
+        const PRESETS = {
+            full: ["receive", "pour", "design", "milling", "furnace", "staining", "finish", "deliver"],
+            design_only: ["design"],
+            pour_only: ["pour"],
+            milling_only: ["milling"],
+            furnace_only: ["furnace"],
+            finish_only: ["staining", "finish"]
+        };
+
+
+        const USERS = {
+            "mahmoud@dsl.local": { name: "محمود", pass: "1234", role: "admin" },
+            "mazen@dsl.local":   { name: "مازن",  pass: "1234", role: "staff" },
+            "judy@dsl.local":    { name: "جودي",  pass: "1234", role: "staff" }
+        };
+
+        let sessionUser = JSON.parse(sessionStorage.getItem("dsl_session") || "null");
+
+        function isAdmin() {
+            return sessionUser && sessionUser.role === "admin";
+        }
+
+        function getCurrentUserName() {
+            return sessionUser ? sessionUser.name : "محمود";
+        }
+
+        function normalizeEmailInput(val) {
+            return (val || "")
+                .replace(/[\u200B-\u200D\uFEFF]/g, "")
+                .trim()
+                .toLowerCase();
+        }
+
+        function handleLogin(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            const email = normalizeEmailInput(document.getElementById("loginEmail").value);
+            const pass = (document.getElementById("loginPass").value || "").trim();
+            const err = document.getElementById("loginError");
+            const u = USERS[email];
+            if (!u || u.pass !== pass) {
+                err.innerText = "البريد الإلكتروني أو كلمة السر غير صحيحة.";
+                err.style.display = "block";
+                return false;
+            }
+            err.style.display = "none";
+            sessionUser = { email, name: u.name, role: u.role };
+            sessionStorage.setItem("dsl_session", JSON.stringify(sessionUser));
+            applySessionUI();
+            renderAll();
+            showToast(`👋 أهلاً يا ${u.name}`);
+            return false;
+        }
+        window.handleLogin = handleLogin;
+
+        function fillAdminDemo() {
+            document.getElementById("loginEmail").value = "mahmoud@dsl.local";
+            document.getElementById("loginPass").value = "1234";
+            document.getElementById("loginError").style.display = "none";
+        }
+        window.fillAdminDemo = fillAdminDemo;
+
+        function logout() {
+            sessionStorage.removeItem("dsl_session");
+            sessionUser = null;
+            document.getElementById("loginOverlay").style.display = "flex";
+        }
+
+        function applySessionUI() {
+            const overlay = document.getElementById("loginOverlay");
+            if (!sessionUser) {
+                overlay.style.display = "flex";
+                return;
+            }
+            overlay.style.display = "none";
+            document.getElementById("sessionUserLabel").innerText = sessionUser.name;
+            const badge = document.getElementById("sessionRoleBadge");
+            if (isAdmin()) {
+                badge.innerText = "مدير النظام";
+                badge.className = "role-pill";
+            } else {
+                badge.innerText = "فني";
+                badge.className = "role-pill staff";
+            }
+            document.getElementById("myUserLabel").innerText = sessionUser.name;
+            document.getElementById("bannerUserName").innerText = sessionUser.name;
+            document.getElementById("adminReadonlyNote").style.display = isAdmin() ? "none" : "block";
+            document.getElementById("adminArchiveActions").style.display = isAdmin() ? "inline-flex" : "none";
+
+            // إخفاء تبويبات الإدارة (الإجازات والنسخ الاحتياطي) عن غير المدير
+            const tabs = document.querySelectorAll(".nav-tab");
+            if (tabs[5]) tabs[5].style.display = isAdmin() ? "inline-flex" : "none";
+            if (tabs[6]) tabs[6].style.display = isAdmin() ? "inline-flex" : "none";
+            if (!isAdmin() && (document.getElementById("leaves").classList.contains("active") || document.getElementById("backup").classList.contains("active"))) {
+                openPanel("myQueue", tabs[0]);
+            }
+        }
+
+        const DEFAULT_COLS = ["البيان / الحالة", "الوحدات", "السعر", "الخصم", "الصافي", "ملاحظات"];
+        let db = JSON.parse(localStorage.getItem("dsl_internal_db")) || {
+            cases: [],
+            leaves: [],
+            settlements: [],
+            manualSheets: [
+                { id: "sheet_11", title: "تقفيل شهر 11", cols: [...DEFAULT_COLS], rows: [] },
+                { id: "sheet_12", title: "تقفيل شهر 12", cols: [...DEFAULT_COLS], rows: [] }
+            ],
+            activeManualSheetId: "sheet_11",
+            nextId: 1001
+        };
+        if (!Array.isArray(db.settlements)) db.settlements = [];
+        if (!Array.isArray(db.manualSheets) || db.manualSheets.length === 0) {
+            if (db.manualSheet && Array.isArray(db.manualSheet.rows)) {
+                db.manualSheets = [{
+                    id: "sheet_1",
+                    title: db.manualSheet.title || "تقفيل شهر 11",
+                    cols: Array.isArray(db.manualSheet.cols) && db.manualSheet.cols.length ? db.manualSheet.cols : [...DEFAULT_COLS],
+                    rows: db.manualSheet.rows
+                }];
+            } else {
+                db.manualSheets = [
+                    { id: "sheet_11", title: "تقفيل شهر 11", cols: [...DEFAULT_COLS], rows: [] },
+                    { id: "sheet_12", title: "تقفيل شهر 12", cols: [...DEFAULT_COLS], rows: [] }
+                ];
+            }
+        }
+        if (!db.activeManualSheetId || !db.manualSheets.some(s => s.id === db.activeManualSheetId)) {
+            db.activeManualSheetId = db.manualSheets[0].id;
+        }
+
+
+        // تخزين الملفات باستخدام IndexedDB لدعم ملفات الديزاين والـ STL
+        const FILE_DB_NAME = "dsl_files_db";
+        let fileDB = null;
+
+        function openFileDB() {
+            return new Promise((resolve, reject) => {
+                if (fileDB) return resolve(fileDB);
+                const req = indexedDB.open(FILE_DB_NAME, 1);
+                req.onupgradeneeded = function(e) {
+                    const idb = e.target.result;
+                    if (!idb.objectStoreNames.contains("files")) {
+                        idb.createObjectStore("files", { keyPath: "id" });
+                    }
+                };
+                req.onsuccess = function(e) {
+                    fileDB = e.target.result;
+                    resolve(fileDB);
+                };
+                req.onerror = function() { reject(req.error); };
+            });
+        }
+
+        async function saveFileBlob(fileId, fileObj) {
+            const idb = await openFileDB();
+            return new Promise((resolve, reject) => {
+                const tx = idb.transaction("files", "readwrite");
+                tx.objectStore("files").put({ id: fileId, name: fileObj.name, type: fileObj.type, size: fileObj.size, blob: fileObj });
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function getFileRecord(fileId) {
+            const idb = await openFileDB();
+            return new Promise((resolve, reject) => {
+                const tx = idb.transaction("files", "readonly");
+                const req = tx.objectStore("files").get(fileId);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function removeFileBlob(fileId) {
+            const idb = await openFileDB();
+            return new Promise((resolve) => {
+                const tx = idb.transaction("files", "readwrite");
+                tx.objectStore("files").delete(fileId);
+                tx.oncomplete = () => resolve();
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return "";
+            if (bytes < 1024) return bytes + " B";
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+            return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+        }
+
+        function renderCaseFiles(c) {
+            const files = c.files || [];
+            if (files.length === 0) {
+                return `<div style="font-size:0.75rem; color:var(--text-muted); text-align:center; padding:4px;">لا توجد ملفات مرفقة بعد</div>`;
+            }
+            return files.map(f => `
+                <div class="file-item">
+                    <div style="display:flex; align-items:center; gap:5px; overflow:hidden;">
+                        <span class="file-tag">${f.ext || 'FILE'}</span>
+                        <span class="file-name" title="${f.name} (${formatFileSize(f.size)})">${f.name}</span>
+                    </div>
+                    <div class="file-actions">
+                        <button type="button" class="file-btn" onclick="downloadCaseFile('${f.id}', '${f.name.replace(/'/g, "")}')" title="تحميل">⬇️</button>
+                        ${isAdmin() ? `<button type="button" class="file-btn del" onclick="deleteCaseFile(${c.id}, '${f.id}')" title="حذف الملف">✖</button>` : ''}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        async function attachFileToCase(caseId, input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const c = db.cases.find(x => x.id === caseId);
+            if (!c) return;
+            const ext = (file.name.split('.').pop() || 'FILE').toUpperCase();
+            const fileId = `case_${caseId}_${Date.now()}`;
+            try {
+                await saveFileBlob(fileId, file);
+                if (!c.files) c.files = [];
+                c.files.push({
+                    id: fileId,
+                    name: file.name,
+                    ext: ext,
+                    size: file.size,
+                    uploadedBy: getCurrentUserName(),
+                    uploadedAt: new Date().toLocaleDateString("ar-EG")
+                });
+                saveDB();
+                renderAll();
+                showToast(`📎 تم إرفاق الملف (${file.name}) بالحالة #${caseId}`);
+            } catch (err) {
+                alert("حصل مشكلة أثناء حفظ الملف على المتصفح.");
+            } finally {
+                input.value = "";
+            }
+        }
+
+        async function downloadCaseFile(fileId, fileName) {
+            try {
+                const rec = await getFileRecord(fileId);
+                if (!rec || !rec.blob) return showToast("⚠️ الملف غير موجود على هذا الجهاز");
+                const url = URL.createObjectURL(rec.blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = fileName;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (err) {
+                showToast("⚠️ تعذر تحميل الملف");
+            }
+        }
+
+        async function deleteCaseFile(caseId, fileId) {
+            if (!isAdmin()) return showToast("🔒 حذف الملفات متاح للمدير محمود فقط");
+            if (!confirm("متأكد إنك عايز تحذف الملف المرفق ده؟")) return;
+            const c = db.cases.find(x => x.id === caseId);
+            if (!c) return;
+            c.files = (c.files || []).filter(f => f.id !== fileId);
+            saveDB();
+            await removeFileBlob(fileId);
+            renderAll();
+            showToast("🗑️ تم حذف الملف");
+        }
+
+        function saveDB() {
+            localStorage.setItem("dsl_internal_db", JSON.stringify(db));
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.innerText = msg;
+            t.style.display = "block";
+            setTimeout(() => { t.style.display = "none"; }, 3000);
+        }
+
+        function buildStagePicker() {
+            const grid = document.getElementById("stagePickerGrid");
+            grid.innerHTML = ALL_STAGES.map((st, idx) => `
+                <div class="stage-pick-card enabled" id="pick_card_${st.key}">
+                    <label class="stage-pick-header">
+                        <input type="checkbox" id="chk_${st.key}" checked onchange="toggleStageCard('${st.key}')">
+                        <span>${idx + 1}. ${st.label}</span>
+                    </label>
+                    <select id="r_${st.key}">
+                        ${STAFF.map(name => `<option value="${name}" ${name === st.defaultUser ? 'selected' : ''}>${name}</option>`).join("")}
+                    </select>
+                </div>
+            `).join("");
+        }
+
+        function toggleStageCard(key) {
+            const chk = document.getElementById("chk_" + key);
+            const card = document.getElementById("pick_card_" + key);
+            const sel = document.getElementById("r_" + key);
+            if (chk.checked) {
+                card.classList.add("enabled");
+                card.classList.remove("disabled");
+                sel.disabled = false;
+            } else {
+                card.classList.remove("enabled");
+                card.classList.add("disabled");
+                sel.disabled = true;
+            }
+        }
+
+        function applyPreset(presetKey, btn) {
+            document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+            const activeKeys = PRESETS[presetKey] || PRESETS.full;
+            ALL_STAGES.forEach(st => {
+                const chk = document.getElementById("chk_" + st.key);
+                chk.checked = activeKeys.includes(st.key);
+                toggleStageCard(st.key);
+            });
+        }
+
+        function initApp() {
+            document.querySelectorAll(".staff-select").forEach(sel => {
+                sel.innerHTML = STAFF.map(name => `<option value="${name}">${name}</option>`).join("");
+            });
+            buildStagePicker();
+            document.getElementById("lCover").value = "مازن";
+            document.getElementById("lDate").value = new Date().toISOString().split("T")[0];
+            applySessionUI();
+            renderAll();
+        }
+
+        function openPanel(panelId, btn) {
+            document.querySelectorAll(".section-panel").forEach(p => p.classList.remove("active"));
+            document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+            document.getElementById(panelId).classList.add("active");
+            btn.classList.add("active");
+            renderAll();
+        }
+
+        function changeUser() {
+            const user = document.getElementById("currentUser").value;
+            document.getElementById("myUserLabel").innerText = user;
+            document.getElementById("bannerUserName").innerText = user;
+            renderAll();
+        }
+
+        function getCaseStages(c) {
+            if (Array.isArray(c.stages) && c.stages.length > 0) return c.stages;
+            // دعم البيانات القديمة لو موجودة
+            return ALL_STAGES.map(st => ({ key: st.key, label: st.label, user: (c.roles && c.roles[st.key]) || st.defaultUser }));
+        }
+
+        async function addNewCase(e) {
+            e.preventDefault();
+            const selectedStages = ALL_STAGES
+                .filter(st => document.getElementById("chk_" + st.key).checked)
+                .map(st => ({
+                    key: st.key,
+                    label: st.label,
+                    user: document.getElementById("r_" + st.key).value
+                }));
+
+            if (selectedStages.length === 0) {
+                return showToast("⚠️ لازم تختار مرحلة واحدة على الأقل للحالة!");
+            }
+
+            const newCase = {
+                id: db.nextId++,
+                doc: document.getElementById("cDoc").value.trim(),
+                patient: document.getElementById("cPatient").value.trim() || "غير محدد",
+                type: document.getElementById("cType").value.trim(),
+                units: parseInt(document.getElementById("cUnits").value) || 1,
+                shade: document.getElementById("cShade").value.trim() || "-",
+                price: (() => {
+                    const base = parseFloat(document.getElementById("cPrice").value) || 0;
+                    const discVal = parseFloat(document.getElementById("cDiscount").value) || 0;
+                    const discType = document.getElementById("cDiscountType").value;
+                    const discAmount = discType === "percent" ? Math.min(base, (base * discVal) / 100) : Math.min(base, discVal);
+                    return base;
+                })(),
+                discountAmount: (() => {
+                    const base = parseFloat(document.getElementById("cPrice").value) || 0;
+                    const discVal = parseFloat(document.getElementById("cDiscount").value) || 0;
+                    const discType = document.getElementById("cDiscountType").value;
+                    return discType === "percent" ? Math.min(base, (base * discVal) / 100) : Math.min(base, discVal);
+                })(),
+                netPrice: (() => {
+                    const base = parseFloat(document.getElementById("cPrice").value) || 0;
+                    const discVal = parseFloat(document.getElementById("cDiscount").value) || 0;
+                    const discType = document.getElementById("cDiscountType").value;
+                    const discAmount = discType === "percent" ? Math.min(base, (base * discVal) / 100) : Math.min(base, discVal);
+                    return Math.max(0, base - discAmount);
+                })(),
+                notes: document.getElementById("cNotes").value.trim() || "-",
+                stages: selectedStages,
+                currentStageIdx: 0,
+                status: "active",
+                isoDate: new Date().toISOString().split("T")[0],
+                createdAt: new Date().toLocaleDateString("ar-EG"),
+                completedAt: null
+            };
+            const initialFileInput = document.getElementById("cInitialFile");
+            const initialFile = initialFileInput && initialFileInput.files && initialFileInput.files[0];
+            if (initialFile) {
+                const ext = (initialFile.name.split('.').pop() || 'FILE').toUpperCase();
+                const fileId = `case_${newCase.id}_${Date.now()}`;
+                try {
+                    await saveFileBlob(fileId, initialFile);
+                    newCase.files = [{
+                        id: fileId,
+                        name: initialFile.name,
+                        ext: ext,
+                        size: initialFile.size,
+                        uploadedBy: getCurrentUserName(),
+                        uploadedAt: new Date().toLocaleDateString("ar-EG")
+                    }];
+                } catch (err) {
+                    showToast("⚠️ تم حفظ الحالة لكن تعذر حفظ الملف المرفق");
+                }
+            }
+            db.cases.unshift(newCase);
+            saveDB();
+            document.getElementById("caseForm").reset();
+            applyPreset("full", document.querySelector(".preset-btn"));
+            renderAll();
+            showToast(`✅ تم تسجيل الحالة #${newCase.id} (${selectedStages.length} ${selectedStages.length === 1 ? 'مرحلة' : 'مراحل'}) وإرسالها لـ ${selectedStages[0].user}`);
+            openPanel("activeCases", document.querySelectorAll(".nav-tab")[2]);
+        }
+
+        function updateNetPricePreview() {
+            const base = parseFloat(document.getElementById("cPrice")?.value) || 0;
+            const discVal = parseFloat(document.getElementById("cDiscount")?.value) || 0;
+            const discType = document.getElementById("cDiscountType")?.value || "amount";
+            const discAmount = discType === "percent" ? Math.min(base, (base * discVal) / 100) : Math.min(base, discVal);
+            const net = Math.max(0, base - discAmount);
+            const el = document.getElementById("netPricePreview");
+            if (el) el.innerText = `الصافي: ${net.toLocaleString()} ج.م (خصم: ${discAmount.toLocaleString()} ج.م)`;
+        }
+
+        function canAdvanceCase(c) {
+            const currentStageUser = getCaseStages(c)[c.currentStageIdx].user;
+            return isAdmin() || getCurrentUserName() === currentStageUser;
+        }
+
+        function advanceStage(caseId) {
+            const c = db.cases.find(x => x.id === caseId);
+            if (!c) return;
+            const stages = getCaseStages(c);
+            const stageObj = stages[c.currentStageIdx];
+            if (!canAdvanceCase(c)) {
+                return showToast(`🔒 الدور ده إجباري على (${stageObj.user}) فقط!`);
+            }
+            stageObj.doneBy = getCurrentUserName();
+            if (c.currentStageIdx < stages.length - 1) {
+                const finishedStage = stageObj.label;
+                c.currentStageIdx++;
+                const nextStage = stages[c.currentStageIdx];
+                saveDB();
+                renderAll();
+                showToast(`🚀 خلصت (${finishedStage})! وصلت الحالة لـ (${nextStage.user}) عشان (${nextStage.label})`);
+            } else {
+                c.status = "completed";
+                c.completedAt = new Date().toLocaleDateString("ar-EG");
+                saveDB();
+                renderAll();
+                showToast(`🎉 مبروك! الحالة #${c.id} خلصت واتحفظت في الأرشيف`);
+            }
+        }
+
+        function reassignStage(caseId, newPerson) {
+            if (!isAdmin()) return showToast('🔒 تحويل الأدوار متاح للمدير محمود فقط');
+            const c = db.cases.find(x => x.id === caseId);
+            if (!c) return;
+            const stages = getCaseStages(c);
+            stages[c.currentStageIdx].user = newPerson;
+            saveDB();
+            renderAll();
+            showToast(`🔄 تم تحويل الدور الحالي إلى ${newPerson}`);
+        }
+
+        function deleteCase(caseId) {
+            if (!isAdmin()) return showToast('🔒 الحذف متاح للمدير محمود فقط');
+            if (!confirm("متأكد إنك عايز تمسح الحالة دي؟")) return;
+            db.cases = db.cases.filter(x => x.id !== caseId);
+            saveDB();
+            renderAll();
+            showToast("🗑️ تم مسح الحالة");
+        }
+
+        function toggleSelectAllArchive(master) {
+            document.querySelectorAll(".archive-check").forEach(cb => cb.checked = master.checked);
+        }
+
+        function deleteSelectedArchive() {
+            if (!isAdmin()) return showToast('🔒 مسح الأرشيف متاح للمدير محمود فقط');
+            const ids = Array.from(document.querySelectorAll(".archive-check:checked")).map(cb => Number(cb.value));
+            if (ids.length === 0) return showToast("⚠️ اختر حالة أو أكتر من الأرشيف الأول");
+            if (!confirm(`متأكد إنك عايز تمسح ${ids.length} حالة من الأرشيف؟`)) return;
+            db.cases = db.cases.filter(c => !(c.status === "completed" && ids.includes(c.id)));
+            saveDB();
+            const master = document.getElementById("selectAllArchive");
+            if (master) master.checked = false;
+            renderAll();
+            showToast(`🗑️ تم مسح ${ids.length} حالة من الأرشيف`);
+        }
+
+        function clearAllArchive() {
+            if (!isAdmin()) return showToast('🔒 مسح الأرشيف متاح للمدير محمود فقط');
+            const doneCount = db.cases.filter(x => x.status === "completed").length;
+            if (doneCount === 0) return showToast("الأرشيف فاضي بالفعل");
+            if (!confirm(`متأكد إنك عايز تمسح كل الحالات المنتهية (${doneCount} حالة) من الأرشيف؟`)) return;
+            db.cases = db.cases.filter(x => x.status !== "completed");
+            saveDB();
+            renderAll();
+            showToast("🗑️ تم مسح كل الحالات المنتهية من الأرشيف");
+        }
+
+        function addLeave(e) {
+            e.preventDefault();
+            const leave = {
+                id: Date.now(),
+                person: document.getElementById("lPerson").value,
+                date: document.getElementById("lDate").value,
+                cover: document.getElementById("lCover").value,
+                note: document.getElementById("lNote").value.trim() || "-"
+            };
+            db.leaves.unshift(leave);
+            saveDB();
+            renderAll();
+            showToast(`🌴 تم تسجيل إجازة ${leave.person}`);
+        }
+
+        function deleteLeave(id) {
+            db.leaves = db.leaves.filter(l => l.id !== id);
+            saveDB();
+            renderAll();
+        }
+
+        function buildCaseCard(c) {
+            const stages = getCaseStages(c);
+            const stage = stages[c.currentStageIdx];
+            const currentPerson = stage.user;
+            const isLast = c.currentStageIdx === stages.length - 1;
+            const isSingle = stages.length === 1;
+            const nextBtnText = isLast
+                ? "✅ إنهاء الحالة وحفظها في الأرشيف"
+                : `✔️ خلصت دوري (حولها لـ ${stages[c.currentStageIdx + 1].user})`;
+            const progHtml = stages.map((s, idx) => `<div class="prog-step ${idx < c.currentStageIdx ? 'done' : (idx === c.currentStageIdx ? 'active' : '')}"></div>`).join("");
+            const stagesPreviewHtml = stages.map((s, idx) => `<span class="${idx < c.currentStageIdx ? 'done' : (idx === c.currentStageIdx ? 'active' : '')}">${idx + 1}. ${s.label.split(' ')[0]}</span>`).join("");
+            const optionsHtml = STAFF.map(n => `<option value="${n}" ${n === currentPerson ? 'selected' : ''}>${n}</option>`).join("");
+
+            return `
+                <div class="case-card">
+                    <div class="case-header">
+                        <div>
+                            <div class="case-title">${c.doc}</div>
+                            <div style="font-size:0.85rem; color:var(--text-muted);">${c.type} (${c.units} وحدة) ${isSingle ? '• <span style="color:var(--gold);">مهمة واحدة</span>' : ''}</div>
+                        </div>
+                        <span class="case-id">#${c.id}</span>
+                    </div>
+                    <div class="case-meta">
+                        <div>المريض: <strong>${c.patient}</strong></div>
+                        <div>اللون: <strong>${c.shade}</strong></div>
+                        <div>الصافي: <strong style="color:var(--gold);">${(c.netPrice ?? c.price)} ج.م</strong>${(c.discountAmount > 0) ? ` <small style="color:var(--green);">(-${c.discountAmount})</small>` : ''}</div>
+                        <div>التاريخ: <strong>${c.createdAt}</strong></div>
+                    </div>
+                    <div class="current-stage-box">
+                        <div style="font-size:0.8rem; color:var(--text-muted);">المرحلة الحالية (${c.currentStageIdx + 1} من ${stages.length}):</div>
+                        <div class="stage-name">⚙️ ${stage.label}</div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; flex-wrap:wrap; gap:6px;">
+                            <span class="assigned-pill">المسؤول: ${currentPerson}</span>
+                            <select ${isAdmin() ? '' : 'disabled'} onchange="reassignStage(${c.id}, this.value)" title="تغيير المسؤول" style="background:var(--bg-dark); color:#fff; border:1px solid var(--border); padding:2px 6px; border-radius:6px; font-size:0.78rem;">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                        <div class="progress-bar">${progHtml}</div>
+                        <div class="stages-preview" style="margin-top:8px;">${stagesPreviewHtml}</div>
+                    </div>
+                    <div class="files-box">
+                        <div class="files-box-title">
+                            <span>📎 ملفات الحالة (اختياري - STL / Exocad / PDF / صور)</span>
+                            <label class="file-btn" style="cursor:pointer;">
+                                ➕ إرفاق ملف
+                                <input type="file" style="display:none;" accept=".stl,.obj,.ply,.dentalproject,.constructioninfo,.pdf,.png,.jpg,.jpeg,.zip,.rar" onchange="attachFileToCase(${c.id}, this)">
+                            </label>
+                        </div>
+                        <div id="files_list_${c.id}">
+                            ${renderCaseFiles(c)}
+                        </div>
+                    </div>
+                    ${c.notes !== "-" ? `<div style="font-size:0.82rem; color:#FCD34D; background:rgba(245,166,35,0.06); padding:6px 10px; border-radius:6px;">📝 ${c.notes}</div>` : ""}
+                    <div style="display:flex; gap:8px; margin-top:auto;">
+                        ${canAdvanceCase(c)
+    ? `<button class="btn btn-green btn-sm" style="flex:1;" onclick="advanceStage(${c.id})">${nextBtnText}</button>`
+    : `<button class="btn btn-outline btn-sm" style="flex:1; opacity:0.65; cursor:not-allowed;" disabled>🔒 إجباري على ${currentPerson}</button>`}
+                        ${isAdmin() ? `<button class="btn btn-red btn-sm" onclick="deleteCase(${c.id})" title="حذف">🗑️</button>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAll() {
+            const currentUser = getCurrentUserName();
+            const active = db.cases.filter(c => c.status === "active");
+            const done = db.cases.filter(c => c.status === "completed");
+            const getCurrentUser = c => getCaseStages(c)[c.currentStageIdx].user;
+            const myTasks = active.filter(c => getCurrentUser(c) === currentUser);
+
+            document.getElementById("myTasksBadge").innerText = myTasks.length;
+            document.getElementById("activeBadge").innerText = active.length;
+            document.getElementById("archiveBadge").innerText = done.length;
+            document.getElementById("statActive").innerText = active.length;
+            document.getElementById("statMahmoud").innerText = active.filter(c => getCurrentUser(c) === "محمود").length;
+            document.getElementById("statMazen").innerText = active.filter(c => getCurrentUser(c) === "مازن").length;
+            document.getElementById("statJudy").innerText = active.filter(c => getCurrentUser(c) === "جودي").length;
+
+            const myGrid = document.getElementById("myTasksGrid");
+            myGrid.innerHTML = myTasks.length
+                ? myTasks.map(buildCaseCard).join("")
+                : `<div class="card-box" style="grid-column:1/-1; text-align:center; color:var(--text-muted);">🎉 مفيش عليك حالات مستنية دلوقتي يا ${currentUser}!</div>`;
+
+            const actGrid = document.getElementById("activeCasesGrid");
+            actGrid.innerHTML = active.length
+                ? active.map(buildCaseCard).join("")
+                : `<div class="card-box" style="grid-column:1/-1; text-align:center; color:var(--text-muted);">لا توجد حالات شغالة حالياً.</div>`;
+
+            const today = new Date().toISOString().split("T")[0];
+            const todayLeaves = db.leaves.filter(l => l.date === today);
+            const alertBox = document.getElementById("todayLeaveAlert");
+            if (todayLeaves.length > 0) {
+                alertBox.style.display = "block";
+                alertBox.innerHTML = "⚠️ <strong>تنبيه إجازة اليوم:</strong> " + todayLeaves.map(l => `${l.person} في إجازة (البديل: <strong>${l.cover}</strong>)`).join(" | ");
+            } else {
+                alertBox.style.display = "none";
+            }
+
+            document.getElementById("leavesBody").innerHTML = db.leaves.length
+                ? db.leaves.map(l => `
+                    <tr>
+                        <td>${l.date}</td>
+                        <td style="color:var(--red); font-weight:700;">${l.person}</td>
+                        <td style="color:var(--green); font-weight:700;">${l.cover}</td>
+                        <td>${l.note}</td>
+                        <td><button class="btn btn-red btn-sm" onclick="deleteLeave(${l.id})">حذف</button></td>
+                    </tr>
+                `).join("")
+                : `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">لا توجد إجازات مسجلة.</td></tr>`;
+
+            renderArchive();
+            renderManualSheet();
+        }
+
+        function renderArchive() {
+            const done = db.cases.filter(c => c.status === "completed");
+            const q = (document.getElementById("archiveSearch")?.value || "").toLowerCase();
+            const filtered = done.filter(c => c.doc.toLowerCase().includes(q) || c.patient.toLowerCase().includes(q) || c.type.toLowerCase().includes(q));
+            
+            const totalDiscount = done.reduce((sum, c) => sum + (Number(c.discountAmount) || 0), 0);
+            const totalNetRev = done.reduce((sum, c) => sum + (Number(c.netPrice ?? c.price) || 0), 0);
+            const totalUnits = done.reduce((sum, c) => sum + (Number(c.units) || 0), 0);
+            document.getElementById("statDoneCount").innerText = done.length;
+            document.getElementById("statTotalRevenue").innerText = totalNetRev.toLocaleString() + " ج.م";
+
+            const repDisc = document.getElementById("repTotalDiscount");
+            if (repDisc) repDisc.innerText = totalDiscount.toLocaleString() + " ج.م";
+            const repNet = document.getElementById("repNetRevenue");
+            if (repNet) repNet.innerText = totalNetRev.toLocaleString() + " ج.م";
+            const repAvg = document.getElementById("repAvgCase");
+            if (repAvg) repAvg.innerText = (done.length ? Math.round(totalNetRev / done.length) : 0).toLocaleString() + " ج.م";
+            const repUnits = document.getElementById("repTotalUnits");
+            if (repUnits) repUnits.innerText = totalUnits;
+
+            const active = db.cases.filter(c => c.status === "active");
+            const staffBody = document.getElementById("reportsStaffBody");
+            if (staffBody) {
+                const doneCounts = { "محمود": 0, "مازن": 0, "جودي": 0 };
+                let allDoneStages = 0;
+                done.forEach(c => {
+                    getCaseStages(c).forEach(s => {
+                        const performer = s.doneBy || s.user;
+                        if (doneCounts[performer] !== undefined) doneCounts[performer]++;
+                        allDoneStages++;
+                    });
+                });
+                staffBody.innerHTML = STAFF.map(name => {
+                    const activeCount = active.filter(c => getCaseStages(c)[c.currentStageIdx].user === name).length;
+                    const perfCount = doneCounts[name] || 0;
+                    const pct = allDoneStages ? Math.round((perfCount / allDoneStages) * 100) : 0;
+                    const roleText = name === "محمود" ? "مدير النظام" : "فني";
+                    return `
+                        <tr>
+                            <td><strong>${name}</strong></td>
+                            <td>${roleText}</td>
+                            <td style="color:var(--gold); font-weight:800;">${activeCount}</td>
+                            <td style="color:var(--green); font-weight:800;">${perfCount}</td>
+                            <td>${pct}%</td>
+                        </tr>
+                    `;
+                }).join("");
+            }
+
+            document.getElementById("archiveBody").innerHTML = filtered.length
+                ? filtered.map(c => {
+                    const stagesText = getCaseStages(c).map(s => `${s.label.split(' ')[0]}: ${s.user}`).join(" | ");
+                    return `
+                        <tr>
+                            <td><input type="checkbox" class="archive-check" value="${c.id}"></td>
+                            <td style="color:var(--gold); font-weight:700;">#${c.id}</td>
+                            <td><strong>${c.doc}</strong><br><small style="color:var(--text-muted);">${c.patient}</small></td>
+                            <td>${c.type} (${c.units} وحدة)<br><small style="color:var(--text-muted);">لون: ${c.shade}</small></td>
+                            <td>
+    <div style="color:var(--green); font-weight:800;">${(c.netPrice ?? c.price)} ج.م</div>
+    ${(c.discountAmount > 0) ? `<small style="color:var(--text-muted);">أصل: ${c.price} | خصم: ${c.discountAmount}</small>` : ''}
+</td>
+                            <td style="font-size:0.78rem;">${stagesText}</td>
+                            <td>${c.completedAt || c.createdAt}</td>
+                            <td>${isAdmin() ? `<button class="btn btn-red btn-sm" onclick="deleteCase(${c.id})">مسح</button>` : '—'}</td>
+                        </tr>
+                    `;
+                }).join("")
+                : `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">لا توجد حالات منتهية في الأرشيف.</td></tr>`;
+        }
+
+
+        function getActiveManualSheet() {
+            let sheet = db.manualSheets.find(s => s.id === db.activeManualSheetId);
+            if (!sheet) {
+                sheet = db.manualSheets[0];
+                db.activeManualSheetId = sheet.id;
+            }
+            return sheet;
+        }
+
+        function renderManualSheet() {
+            const select = document.getElementById("manualSheetSelect");
+            const heading = document.getElementById("activeSheetHeading");
+            const headRow = document.getElementById("manualHeadRow");
+            const body = document.getElementById("manualTableBody");
+            if (!headRow || !body) return;
+
+            const sheet = getActiveManualSheet();
+            if (select) {
+                select.innerHTML = db.manualSheets.map(s =>
+                    `<option value="${s.id}" ${s.id === sheet.id ? "selected" : ""}>${s.title || "بدون عنوان"}</option>`
+                ).join("");
+            }
+            if (heading) {
+                heading.innerText = `الكشف الحالي: ${sheet.title || "بدون عنوان"}`;
+            }
+
+            headRow.innerHTML =
+                `<th style="width:44px;"><input type="checkbox" id="manualSelectAll" onchange="toggleAllManualChecks(this)"></th>` +
+                sheet.cols.map((col, ci) => `<th contenteditable="true" onblur="renameManualCol(${ci}, this.innerText)">${col}</th>`).join("") +
+                `<th class="no-print" style="width:60px;">حذف</th>`;
+
+            if (!sheet.rows.length) {
+                body.innerHTML = `<tr><td colspan="${sheet.cols.length + 2}" style="text-align:center; color:var(--text-muted);">اضغط "➕ إضافة صف" لبدء تعبئة "${sheet.title}".</td></tr>`;
+                return;
+            }
+
+            body.innerHTML = sheet.rows.map((r, ri) => {
+                const cells = sheet.cols.map((_, ci) => {
+                    const val = (r.cells && r.cells[ci]) || "";
+                    return `<td contenteditable="true" onblur="updateManualCell(${ri}, ${ci}, this.innerText)">${val}</td>`;
+                }).join("");
+                return `
+                    <tr>
+                        <td><input type="checkbox" class="manual-row-check" ${r.checked ? "checked" : ""} onchange="toggleManualRowCheck(${ri}, this.checked)"></td>
+                        ${cells}
+                        <td class="no-print"><button type="button" class="btn btn-red btn-sm" onclick="deleteManualRow(${ri})">✖</button></td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function createManualSheet() {
+            const input = document.getElementById("newSheetTitle");
+            const title = (input?.value || "").trim();
+            if (!title) return showToast("⚠️ اكتب عنوان التقفيل الأول (مثال: تقفيل شهر 1)");
+            const newSheet = {
+                id: "sheet_" + Date.now(),
+                title,
+                cols: [...DEFAULT_COLS],
+                rows: []
+            };
+            db.manualSheets.push(newSheet);
+            db.activeManualSheetId = newSheet.id;
+            if (input) input.value = "";
+            saveDB();
+            renderManualSheet();
+            showToast(`✅ تم إضافة "${title}"`);
+        }
+
+        function switchManualSheet(sheetId) {
+            if (!db.manualSheets.some(s => s.id === sheetId)) return;
+            db.activeManualSheetId = sheetId;
+            saveDB();
+            renderManualSheet();
+        }
+
+        function renameActiveManualSheet() {
+            const sheet = getActiveManualSheet();
+            const nextTitle = prompt("العنوان الجديد للتقفيل:", sheet.title || "");
+            if (!nextTitle || !nextTitle.trim()) return;
+            sheet.title = nextTitle.trim();
+            saveDB();
+            renderManualSheet();
+            showToast("✏️ تم تعديل العنوان");
+        }
+
+        function deleteActiveManualSheet() {
+            if (db.manualSheets.length <= 1) return showToast("⚠️ لازم يفضل تقفيل واحد على الأقل");
+            const sheet = getActiveManualSheet();
+            if (!confirm(`متأكد إنك عايز تحذف "${sheet.title}"؟`)) return;
+            db.manualSheets = db.manualSheets.filter(s => s.id !== sheet.id);
+            db.activeManualSheetId = db.manualSheets[0].id;
+            saveDB();
+            renderManualSheet();
+            showToast("🗑️ تم حذف التقفيل");
+        }
+
+        function addManualRow() {
+            const sheet = getActiveManualSheet();
+            sheet.rows.push({ checked: false, cells: sheet.cols.map(() => "") });
+            saveDB();
+            renderManualSheet();
+        }
+
+        function addManualColumn() {
+            const name = prompt("اسم العمود الجديد:");
+            if (!name || !name.trim()) return;
+            const sheet = getActiveManualSheet();
+            sheet.cols.push(name.trim());
+            sheet.rows.forEach(r => { r.cells = r.cells || []; r.cells.push(""); });
+            saveDB();
+            renderManualSheet();
+        }
+
+        function renameManualCol(ci, text) {
+            const clean = (text || "").trim();
+            if (clean) {
+                getActiveManualSheet().cols[ci] = clean;
+                saveDB();
+            }
+        }
+
+        function updateManualCell(ri, ci, text) {
+            const sheet = getActiveManualSheet();
+            const row = sheet.rows[ri];
+            if (!row) return;
+            row.cells = row.cells || [];
+            row.cells[ci] = (text || "").trim();
+            saveDB();
+        }
+
+        function toggleManualRowCheck(ri, checked) {
+            const sheet = getActiveManualSheet();
+            if (sheet.rows[ri]) {
+                sheet.rows[ri].checked = !!checked;
+                saveDB();
+            }
+        }
+
+        function toggleAllManualChecks(master) {
+            const sheet = getActiveManualSheet();
+            sheet.rows.forEach(r => { r.checked = !!master.checked; });
+            saveDB();
+            renderManualSheet();
+        }
+
+        function deleteManualRow(ri) {
+            const sheet = getActiveManualSheet();
+            sheet.rows.splice(ri, 1);
+            saveDB();
+            renderManualSheet();
+        }
+
+        function deleteCheckedManualRows() {
+            const sheet = getActiveManualSheet();
+            const before = sheet.rows.length;
+            sheet.rows = sheet.rows.filter(r => !r.checked);
+            if (sheet.rows.length === before) return showToast("⚠️ حدد صف أو أكتر أولاً");
+            saveDB();
+            renderManualSheet();
+            showToast("🗑️ تم حذف الصفوف المحددة");
+        }
+
+        function exportManualCSV() {
+            const sheet = getActiveManualSheet();
+            if (!sheet.rows.length) return showToast("⚠️ الجدول فارغ");
+            const lines = [sheet.cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")];
+            sheet.rows.forEach(r => {
+                const rowCells = sheet.cols.map((_, ci) => `"${String((r.cells && r.cells[ci]) || "").replace(/"/g, '""')}"`);
+                lines.push(rowCells.join(","));
+            });
+            const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${(sheet.title || "DSL_Manual_Sheet").replace(/\s+/g, "_")}.csv`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportBackup() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `DSL_Backup_${new Date().toISOString().split("T")[0]}.json`;
+            a.click();
+            showToast("⬇️ تم تحميل نسخة احتياطية");
+        }
+
+        function importBackup(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (parsed.cases && parsed.leaves) {
+                        db = parsed;
+                        saveDB();
+                        renderAll();
+                        showToast("✅ تم استعادة البيانات بنجاح!");
+                    }
+                } catch (err) {
+                    alert("الملف غير صالح!");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        initApp(); </script>
+ <script type="module">
+        import { initializeApp } from "https://gstatic.com";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://gstatic.com";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAguUqzED2nkJyyZ9wvBJTeg51ukUJPVhs",
+            authDomain: "https://firebaseapp.com",
+            projectId: "lab-site-d8f48",
+            storageBucket: "lab-site-d8f48.firebasestorage.app",
+            messagingSenderId: "736793661542",
+            appId: "1:736793661542:web:1d882f121579512cc09da7",
+            measurementId: "G-VZPYCFYWZK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const cloudDB = getFirestore(app);
+        const mainDocRef = doc(cloudDB, "dsl_system", "main_data");
+
+        let isRemoteUpdate = false;
+
+        // ربط دالة الحفظ الأصلية بالسحابة تلقائياً
+        const oldSaveDB = saveDB;
+        saveDB = function() {
+            oldSaveDB();
+            if (!isRemoteUpdate) {
+                setDoc(mainDocRef, { payload: JSON.stringify(db), updatedAt: Date.now() })
+                    .catch(err => console.error("خطأ في الرفع:", err));
+            }
+        };
+
+        // استقبال أي تحديث من أي جهاز تاني فوراً
+        onSnapshot(mainDocRef, (snapshot) => {
+            if (snapshot.exists() && snapshot.data().payload) {
+                isRemoteUpdate = true;
+                db = JSON.parse(snapshot.data().payload);
+                localStorage.setItem("dsl_internal_db", JSON.stringify(db));
+                renderAll();
+                isRemoteUpdate = false;
+            } else {
+                saveDB();
+            }
+        });
+   
+    </script>
+</body>
+</html>
