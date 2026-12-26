@@ -1535,7 +1535,19 @@
                 saveDB();
             }
         });
-   
+   <script type="module">
+  import { saveCase, updateCase, removeCase, watchCases } from "./db.js";
+
+  window.addNewCase = async (data) => await saveCase(data);
+  window.editCase = async (id, changes) => await updateCase(id, changes);
+  window.deleteCaseById = async (id) => await removeCase(id);
+
+  watchCases((cases) => {
+    console.log("الحالات الحالية:", cases);
+    if (typeof window.renderCases === "function") {
+      window.renderCases(cases);
+    }
+  }
     </script>
 </body>
 </html>
